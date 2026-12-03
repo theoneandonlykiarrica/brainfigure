@@ -1,0 +1,29 @@
+-- Brainfigure persistent storage (Supabase)
+create table if not exists public.decks (
+  id text primary key,
+  device_id text not null,
+  name text not null,
+  course text not null,
+  created_at bigint not null,
+  materials text not null default '',
+  notes text,
+  cards jsonb not null default '[]'::jsonb,
+  oral_attempts jsonb not null default '[]'::jsonb
+);
+
+create table if not exists public.study_days (
+  device_id text not null,
+  day text not null,
+  primary key (device_id, day)
+);
+
+alter table public.decks enable row level security;
+alter table public.study_days enable row level security;
+
+create policy "device owns decks" on public.decks
+  for all using (device_id = current_setting('request.jwt.claims', true)::json->>'device_id')
+  with check (device_id = current_setting('request.jwt.claims', true)::json->>'device_id');
+
+create policy "device owns study_days" on public.study_days
+  for all using (device_id = current_setting('request.jwt.claims', true)::json->>'device_id')
+  with check (device_id = current_setting('request.jwt.claims', true)::json->>'device_id');

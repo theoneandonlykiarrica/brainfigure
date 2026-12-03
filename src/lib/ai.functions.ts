@@ -1,0 +1,123 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { generateJson } from "./ai.server";
+import { CATEGORIES, CATEGORY_IDS, type CategoryId } from "./categories";
+
+const RULES =
+  "Use ONLY facts stated in the provided course materials. Never add outside knowledge, examples or facts that are not in the materials. If the materials do not contain enough distinct facts, return fewer items rather than inventing.";
+
+const cardsInput = z.object({
+  text: z.string().max(400_000),
+  images: z.array(z.string().max(8_000_000)).max(20),
+  count: z.union([z.literal(10), z.literal(25), z.literal(50), z.literal(100)]),
+  style: z.enum(["terms", "concepts", "mix"]),
+  avoid: z.array(z.string().max(500)).max(3000).default([]),
+});
+
+type GenCard = { front: string; back: string; topic: string; example: string; exampleKind: "code" | "text" | "none"; imageIndex: number; category: CategoryId };
+
+export const generateCards = createServerFn({ method: "POST" })
+  .inputValidator((d) => cardsInput.parse(d))
+  .handler(async ({ data }) => {
+    const styleText =
+      data.style === "terms"
+        ? "Each card: front is a key term, back is its definition as given in the materials."
+        : data.style === "concepts"
+          ? "Each card: front is a question testing understanding of a concept, back is a concise answer from the materials."
+          : "Mix term/definition cards and concept question cards roughly half and half.";
+    const avoid = data.avoid.slice(0, 1500);
+    const res = await generateJson<{ cards: GenCard[] }>({
+      name: "flashcards",
+      instructions: `You create study flashcards for a student. ${RULES} ${styleText} Create up to ${data.count} cards. First split the materials into their main topics or themes (sections, chapters, recurring ideas), then spread the cards across every topic in proportion to how much the materials cover it, so long papers are covered end to end. Keep fronts short and backs under 40 words. Tag each card with a short topic name (2-4 words) for its topic or theme, reusing the same names consistently. Also give each card exactly one category: ${CATEGORIES.map((c) => `"${c.id}" (${c.hint})`).join(", ")}. Within each topic, cover every category the materials genuinely support, but never invent content just to fill a category. Examples: when the materials contain a code snippet, worked example, sample or illustration for the card's idea, put it in "example" (copied or closely adapted from the materials) and set exampleKind to "code" for code or "text" otherwise; else use an empty string and "none". Images: the images are numbered from 0 in the order given. When one shows a diagram, framework or architecture that illustrates a card, set imageIndex to its number; otherwise -1.${avoid.length ? " Do NOT create cards that repeat or closely duplicate any of the existing cards listed by the user." : ""}`,
+      content: [
+        { type: "input_text", text: `Course materials:\n\n${data.text || "(see images)"}` },
+        ...(avoid.length ? [{ type: "input_text" as const, text: `Existing cards to avoid repeating:\n${avoid.map((f) => `- ${f}`).join("\n")}` }] : []),
+        ...data.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
+      ],
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["cards"],
+        properties: {
+          cards: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["front", "back", "topic", "example", "exampleKind", "imageIndex", "category"],
+              properties: {
+                front: { type: "string" },
+                back: { type: "string" },
+                topic: { type: "string" },
+                example: { type: "string" },
+                exampleKind: { type: "string", enum: ["code", "text", "none"] },
+                imageIndex: { type: "integer" },
+                category: { type: "string", enum: CATEGORY_IDS },
+              },
+            },
+          },
+        },
+      },
+    });
+    if ("error" in res) return { cards: [], error: res.error };
+    const validated = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string(), example: z.string(), exampleKind: z.enum(["code", "text", "none"]), imageIndex: z.number().int(), category: z.string() })) }).safeParse(res.data);
+    if (!validated.success) return { cards: [], error: "Model returned invalid data." };
+    const cards = validated.data.cards.slice(0, data.count).map((c) => ({
+      front: c.front,
+      back: c.back,
+      topic: c.topic,
+      category: CATEGORY_IDS.includes(c.category as any) ? (c.category as any) : ("terminology" as const),
+      example: c.exampleKind !== "none" && c.example.trim() ? c.example.trim() : null,
+      exampleKind: c.exampleKind === "code" ? ("code" as const) : ("text" as const),
+      imageIndex: Number.isInteger(c.imageIndex) && c.imageIndex >= 0 && c.imageIndex < data.images.length ? c.imageIndex : -1,
+    }));
+    return { cards, error: null };
+  });
+
+const quizInput = z.object({
+  materials: z.string().max(400_000),
+  cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string() })).max(200),
+});
+
+export const generateQuiz = createServerFn({ method: "POST" })
+  .inputValidator((d) => quizInput.parse(d))
+  .handler(async ({ data }) => {
+    const res = await generateJson<{
+      questions: { question: string; options: string[]; answerIndex: number; explanation: string }[];
+    }>({
+      name: "quiz",
+      instructions: `You write a 10-question multiple-choice quiz for a student. ${RULES} Each question has exactly 4 options with one correct answer; wrong options must be plausible but clearly wrong according to the materials. Vary which position holds the correct answer. The explanation is one short sentence based on the materials.`,
+      content: [
+        {
+          type: "input_text",
+          text: `Flashcards:\n${data.cards.map((c) => `- [${c.topic}] ${c.front} — ${c.back}`).join("\n")}\n\nCourse materials:\n${data.materials.slice(0, 200_000) || "(only flashcards available)"}`,
+        },
+      ],
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["questions"],
+        properties: {
+          questions: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["question", "options", "answerIndex", "explanation"],
+              properties: {
+                question: { type: "string" },
+                options: { type: "array", items: { type: "string" } },
+                answerIndex: { type: "integer" },
+                explanation: { type: "string" },
+              },
+            },
+          },
+        },
+      },
+    });
+    if ("error" in res) return { questions: [], error: res.error };
+    const validated = z.object({ questions: z.array(z.object({ question: z.string(), options: z.array(z.string()).length(4), answerIndex: z.number().int().min(0).max(3), explanation: z.string() })) }).safeParse(res.data);
+    if (!validated.success) return { questions: [], error: "Model returned invalid data." };
+    const questions = validated.data.questions.slice(0, 10);
+    return { questions, error: null };
+  });
