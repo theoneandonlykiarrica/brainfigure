@@ -1,6 +1,6 @@
 // Local OpenAI-compatible AI client (Ollama/LM Studio). Validates JSON via callers.
 const LOCAL_AI_BASE_URL = process.env["LOCAL_AI_BASE_URL"] ?? "http://localhost:11434/v1";
-const LOCAL_AI_MODEL = process.env["LOCAL_AI_MODEL"] ?? "qwen2.5";
+const LOCAL_AI_MODEL = process.env["LOCAL_AI_MODEL"] ?? "qwen3:4b-instruct";
 const LOCAL_AI_API_KEY = process.env["LOCAL_AI_API_KEY"] ?? "local";
 
 type Content =

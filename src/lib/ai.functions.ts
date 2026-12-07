@@ -60,8 +60,14 @@ export const generateCards = createServerFn({ method: "POST" })
       },
     });
     if ("error" in res) return { cards: [], error: res.error };
-    const validated = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string(), example: z.string(), exampleKind: z.enum(["code", "text", "none"]), imageIndex: z.number().int(), category: z.string() })) }).safeParse(res.data);
-    if (!validated.success) return { cards: [], error: "Model returned invalid data." };
+    const validated = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string(), example: z.string().default(""), exampleKind: z.enum(["code", "text", "none"]).default("none"), imageIndex: z.number().int().default(-1), category: z.string() })) }).safeParse(res.data);
+    if (!validated.success) {
+      console.error(
+        "Invalid card data:",
+        validated.error.issues.map(({ path, message }) => ({ path, message })),
+      );
+      return { cards: [], error: "Model returned invalid data." };
+    }
     const cards = validated.data.cards.slice(0, data.count).map((c) => ({
       front: c.front,
       back: c.back,
@@ -69,9 +75,12 @@ export const generateCards = createServerFn({ method: "POST" })
       category: CATEGORY_IDS.includes(c.category as any) ? (c.category as any) : ("terminology" as const),
       example: c.exampleKind !== "none" && c.example.trim() ? c.example.trim() : null,
       exampleKind: c.exampleKind === "code" ? ("code" as const) : ("text" as const),
-      imageIndex: Number.isInteger(c.imageIndex) && c.imageIndex >= 0 && c.imageIndex < data.images.length ? c.imageIndex : -1,
+      imageIndex: Number.isInteger(c.imageIndex) && c.imageIndex >= 0 && c.imageIndex < data.images.length ? c.imageIndex : -1
+
+
     }));
     return { cards, error: null };
+
   });
 
 const quizInput = z.object({
