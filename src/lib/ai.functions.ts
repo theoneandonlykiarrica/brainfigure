@@ -115,7 +115,7 @@ export const generateQuiz = createServerFn({ method: "POST" })
               required: ["question", "options", "answerIndex", "explanation"],
               properties: {
                 question: { type: "string" },
-                options: { type: "array", items: { type: "string" } },
+                options: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
                 answerIndex: { type: "integer" },
                 explanation: { type: "string" },
               },
@@ -125,7 +125,7 @@ export const generateQuiz = createServerFn({ method: "POST" })
       },
     });
     if ("error" in res) return { questions: [], error: res.error };
-    const validated = z.object({ questions: z.array(z.object({ question: z.string(), options: z.array(z.string()).length(4), answerIndex: z.number().int().min(0).max(3), explanation: z.string() })) }).safeParse(res.data);
+    const validated = z.object({ questions: z.array(z.object({ question: z.string(), options: z.array(z.string()).length(4), answerIndex: z.number().int().min(0).max(3), explanation: z.string().default("") })).max(10) }).safeParse(res.data);
     if (!validated.success) return { questions: [], error: "Model returned invalid data." };
     const questions = validated.data.questions.slice(0, 10);
     return { questions, error: null };
