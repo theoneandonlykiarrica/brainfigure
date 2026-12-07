@@ -126,7 +126,18 @@ export const generateQuiz = createServerFn({ method: "POST" })
     });
     if ("error" in res) return { questions: [], error: res.error };
     console.error("AI parsed:", JSON.stringify(res.data)?.slice(0, 500));
-    const validated = z.object({ questions: z.array(z.object({ question: z.string().min(1), correctAnswer: z.string().min(1), distractors: z.array(z.string().min(1)).length(3), explanation: z.string().default("") })).max(10) }).safeParse(res.data);
+    // Normalize legacy model output (options + correct_answer index) into authoritative shape.
+    const raw = res.data as any;
+    if (raw?.questions?.[0]?.options && (raw.questions[0].correctAnswer === undefined)) {
+      raw.questions = raw.questions.map((q: any) => {
+        const idx = typeof q.correct_answer === "number" ? q.correct_answer : (typeof q.answerIndex === "number" ? q.answerIndex : 0);
+        const opts = q.options || [];
+        const correctAnswer = opts[idx] ?? opts[0];
+        const distractors = opts.filter((_: any, i: number) => i !== idx);
+        return { question: q.question, correctAnswer, distractors, explanation: q.explanation };
+      });
+    }
+    const validated = z.object({ questions: z.array(z.object({ question: z.string().min(1), correctAnswer: z.string().min(1), distractors: z.array(z.string().min(1)).length(3), explanation: z.string().default("") })).max(10) }).safeParse(raw);
     if (!validated.success) { console.error("quiz validation", validated.error.issues); return { questions: [], error: "Model returned invalid data." }; }
     const questions = validated.data.questions.slice(0, 10).map((q: any) => {
       const opts = [q.correctAnswer, ...q.distractors];
