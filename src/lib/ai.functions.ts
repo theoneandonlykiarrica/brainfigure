@@ -126,8 +126,11 @@ export const generateQuiz = createServerFn({ method: "POST" })
     });
     if ("error" in res) return { questions: [], error: res.error };
     console.error("AI parsed:", JSON.stringify(res.data)?.slice(0, 500));
-    // Normalize legacy model output (options + correct_answer index) into authoritative shape.
+    // Normalize alternative top-level keys (quiz -> questions).
     const raw = res.data as any;
+    if (raw && !raw.questions && Array.isArray(raw.quiz)) raw.questions = raw.quiz;
+    // Normalize legacy model output (options + correct_answer index) into authoritative shape.
+    const raw2 = raw;
     if (raw?.questions?.[0]?.options && (raw.questions[0].correctAnswer === undefined)) {
       raw.questions = raw.questions.map((q: any) => {
         const idx = typeof q.correct_answer === "number" ? q.correct_answer : (typeof q.answerIndex === "number" ? q.answerIndex : 0);
