@@ -60,7 +60,7 @@ export const generateCards = createServerFn({ method: "POST" })
       },
     });
     if ("error" in res) return { cards: [], error: res.error };
-    const validated = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string(), example: z.string().nullish().transform((v) => v ?? ""), exampleKind: z.enum(["code", "text", "none"]).nullish().transform((v) => v ?? "none"), imageIndex: z.number().int().nullish().transform((v) => v ?? -1), category: z.string() })) }).safeParse(res.data);
+    const validated = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string(), example: z.string().nullish().transform((v) => v ?? ""), exampleKind: z.enum(["code", "text", "none"]).nullish().transform((v) => v ?? "none"), imageIndex: z.number().int().nullish().transform((v) => v ?? -1), category: z.string().nullish().transform((v) => v ?? "terminology") })) }).safeParse(res.data);
     if (!validated.success) {
       console.error(
         "Invalid card data:",
