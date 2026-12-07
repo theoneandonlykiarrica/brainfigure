@@ -125,7 +125,8 @@ export const generateQuiz = createServerFn({ method: "POST" })
       },
     });
     if ("error" in res) return { questions: [], error: res.error };
-    const validated = z.object({ questions: z.array(z.object({ question: z.string(), options: z.array(z.string()).length(4), answerIndex: z.number().int().min(0).max(3).default(0), explanation: z.string().default("") })).max(10) }).safeParse(res.data);
+    console.error("AI parsed:", JSON.stringify(res.data)?.slice(0, 500));
+    const validated = z.object({ questions: z.array(z.object({ question: z.string().min(1), options: z.array(z.string().min(1)).length(4).refine((o) => new Set(o).size === o.length, "duplicate options"), answerIndex: z.number().int().min(0).max(3).default(0), explanation: z.string().default("") })).max(10) }).safeParse(res.data);
     if (!validated.success) { console.error("quiz validation", validated.error.issues); return { questions: [], error: "Model returned invalid data." }; }
     const questions = validated.data.questions.slice(0, 10);
     return { questions, error: null };
