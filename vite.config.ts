@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
+  server: { host: true, port: 5173, strictPort: true },
   plugins: [
     tsConfigPaths(),
     tailwindcss(),
