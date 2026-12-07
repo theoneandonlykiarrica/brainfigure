@@ -92,10 +92,10 @@ export const generateQuiz = createServerFn({ method: "POST" })
   .inputValidator((d) => quizInput.parse(d))
   .handler(async ({ data }) => {
     const res = await generateJson<{
-      questions: { question: string; options: string[]; answerIndex: number; explanation: string }[];
+      questions: { question: string; correctAnswer: string; distractors: string[]; explanation: string }[];
     }>({
       name: "quiz",
-      instructions: `You write a 10-question multiple-choice quiz for a student. ${RULES} Each question has exactly 4 options with one correct answer; wrong options must be plausible but clearly wrong according to the materials. Vary which position holds the correct answer. The explanation is one short sentence based on the materials.`,
+      instructions: `You write a 10-question multiple-choice quiz for a student. ${RULES} For each question provide the correct answer (grounded in the materials) and exactly 3 plausible but clearly wrong distractors. The explanation is one short sentence based on the materials.`, 
       content: [
         {
           type: "input_text",
@@ -112,11 +112,11 @@ export const generateQuiz = createServerFn({ method: "POST" })
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["question", "options", "answerIndex", "explanation"],
+              required: ["question", "correctAnswer", "distractors", "explanation"],
               properties: {
                 question: { type: "string" },
-                options: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
-                answerIndex: { type: "integer" },
+                correctAnswer: { type: "string" },
+                distractors: { type: "array", items: { type: "string" }, minItems: 3, maxItems: 3 },
                 explanation: { type: "string" },
               },
             },
@@ -126,8 +126,14 @@ export const generateQuiz = createServerFn({ method: "POST" })
     });
     if ("error" in res) return { questions: [], error: res.error };
     console.error("AI parsed:", JSON.stringify(res.data)?.slice(0, 500));
-    const validated = z.object({ questions: z.array(z.object({ question: z.string().min(1), options: z.array(z.string().min(1)).length(4).refine((o) => new Set(o).size === o.length, "duplicate options"), answerIndex: z.number().int().min(0).max(3).default(0), explanation: z.string().default("") })).max(10) }).safeParse(res.data);
+    const validated = z.object({ questions: z.array(z.object({ question: z.string().min(1), correctAnswer: z.string().min(1), distractors: z.array(z.string().min(1)).length(3), explanation: z.string().default("") })).max(10) }).safeParse(res.data);
     if (!validated.success) { console.error("quiz validation", validated.error.issues); return { questions: [], error: "Model returned invalid data." }; }
-    const questions = validated.data.questions.slice(0, 10);
+    const questions = validated.data.questions.slice(0, 10).map((q: any) => {
+      const opts = [q.correctAnswer, ...q.distractors];
+      // shuffle
+      for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+      const answerIndex = opts.indexOf(q.correctAnswer);
+      return { question: q.question ?? "", options: opts, answerIndex, explanation: q.explanation ?? "" };
+    });
     return { questions, error: null };
   });
