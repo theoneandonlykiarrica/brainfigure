@@ -65,8 +65,9 @@ export const generateCards = createServerFn({ method: "POST" })
       if (Array.isArray(raw)) raw = { cards: raw };
       else if (Array.isArray(raw?.flashcards)) raw.cards = raw.flashcards;
       else if (Array.isArray(raw?.items)) raw.cards = raw.items;
+      else if (raw?.front && raw?.back) raw = { cards: [raw] };
     }
-    const validated = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string(), example: z.string().nullish().transform((v) => v ?? ""), exampleKind: z.enum(["code", "text", "none"]).nullish().transform((v) => v ?? "none"), imageIndex: z.number().int().nullish().transform((v) => v ?? -1), category: z.string().nullish().transform((v) => v ?? "terminology") })) }).safeParse(raw);
+    const validated = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string(), topic: z.string().nullish().transform((v) => v ?? "General"), example: z.string().nullish().transform((v) => v ?? ""), exampleKind: z.enum(["code", "text", "none"]).nullish().transform((v) => v ?? "none"), imageIndex: z.number().int().nullish().transform((v) => v ?? -1), category: z.string().nullish().transform((v) => v ?? "terminology") })) }).safeParse(raw);
     if (!validated.success) {
       console.error(
         "Invalid card data:",
