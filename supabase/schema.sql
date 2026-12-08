@@ -20,10 +20,8 @@ create table if not exists public.study_days (
 alter table public.decks enable row level security;
 alter table public.study_days enable row level security;
 
-create policy "device owns decks" on public.decks
-  for all using (device_id = current_setting('request.jwt.claims', true)::json->>'device_id')
-  with check (device_id = current_setting('request.jwt.claims', true)::json->>'device_id');
+create policy "anon access decks" on public.decks
+  for all to anon using (true) with check (true);
 
-create policy "device owns study_days" on public.study_days
-  for all using (device_id = current_setting('request.jwt.claims', true)::json->>'device_id')
-  with check (device_id = current_setting('request.jwt.claims', true)::json->>'device_id');
+create policy "anon access study_days" on public.study_days
+  for all to anon using (true) with check (true);
