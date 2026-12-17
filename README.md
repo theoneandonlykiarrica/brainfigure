@@ -61,5 +61,3 @@ Optional. Create a Supabase project, run `supabase/schema.sql`, set env vars.
 - AI calls go through `src/lib/ai.server.ts` (local OpenAI-compatible endpoint).
 - Card categories are a fixed list in `src/lib/categories.ts`.
 
-## Class Chat Snippet
-> BrainFigure OS turns your notes/PDFs into flashcards, quizzes, and spoken practice — fully local (Ollama + Whisper), no accounts, optional Supabase sync. Run: `npm install && npm run dev`. Repo: https://github.com/theoneandonlykiarrica/brainfigure
