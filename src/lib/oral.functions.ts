@@ -1,3 +1,4 @@
+import { acquireModelRequest } from "./request-budget.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateJson } from "./ai.server";
@@ -7,25 +8,30 @@ import { canRevealExplanation, checkedFeedback, gradingSchema, oralInput, ORAL_G
 export const transcribeAnswer = createServerFn({ method: "POST" })
   .inputValidator((value) => audioInput.parse(value))
   .handler(async ({ data }) => {
-    const base = process.env["LOCAL_WHISPER_URL"] ?? "http://localhost:8080";
-    const binary = atob(data.base64);
-    if (!binary.length || binary.length > MAX_AUDIO_BYTES) return { text: "", error: "Record a shorter answer and try again." };
-    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    const ext = data.mime.split("/")[1] || "webm";
-    const form = new FormData();
-    form.append("file", new Blob([bytes], { type: data.mime }), `answer.${ext}`);
-    form.append("response_format", "json");
+    const release = acquireModelRequest();
+    if (!release) return { text: "", error: "The study service is busy. Try again shortly." };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      const base = process.env["LOCAL_WHISPER_URL"] ?? "http://localhost:8080";
+      const binary = atob(data.base64);
+      if (!binary.length || binary.length > MAX_AUDIO_BYTES) return { text: "", error: "Record a shorter answer and try again." };
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      const ext = data.mime.split("/")[1] || "webm";
+      const form = new FormData();
+      form.append("file", new Blob([bytes], { type: data.mime }), `answer.${ext}`);
+      form.append("response_format", "json");
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 60000);
+      timer = setTimeout(() => controller.abort(), 60000);
       const res = await fetch(`${base}/inference`, { method: "POST", body: form, signal: controller.signal });
-      clearTimeout(timer);
       if (!res.ok) return { text: "", error: "Couldn't transcribe this recording. You can retry or type your answer." };
       const json = (await res.json()) as { text?: string };
       const text = (json.text ?? "").trim();
       return { text, error: text ? null : "No speech was detected. Try again or type your answer." };
     } catch {
-      return { text: "", error: "Local Whisper not running. Type your answer or start the Whisper server." };
+      return { text: "", error: "Local Whisper not running or the recording is invalid. Type your answer or retry." };
+    } finally {
+      if (timer) clearTimeout(timer);
+      release();
     }
   });
 

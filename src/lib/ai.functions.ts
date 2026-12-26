@@ -132,7 +132,6 @@ export const generateQuiz = createServerFn({ method: "POST" })
       },
     });
     if ("error" in res) return { questions: [], error: res.error };
-    console.error("AI parsed:", JSON.stringify(res.data)?.slice(0, 500));
     // Normalize alternative top-level keys (quiz -> questions).
     const raw = res.data as any;
     if (raw && !raw.questions && Array.isArray(raw.quiz)) raw.questions = raw.quiz;
