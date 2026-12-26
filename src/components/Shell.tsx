@@ -1,68 +1,82 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Moon, Sun, Flame } from "lucide-react";
+import { Moon, Sun, Flame, House, Library, ChartNoAxesCombined, Settings2, Plus, Code2 } from "lucide-react";
 import { useDark, toggleDark } from "@/lib/theme";
 import { useStreak } from "@/lib/streak";
+import { BrandMark, ChevronPattern } from "./Brand";
+
+const navigation = [
+  { view: "home", label: "Overview", icon: House },
+  { view: "library", label: "Deck library", icon: Library },
+  { view: "code", label: "Code practice", icon: Code2 },
+  { view: "progress", label: "Progress", icon: ChartNoAxesCombined },
+  { view: "settings", label: "Settings", icon: Settings2 },
+] as const;
+
+function Navigation({ mobile = false }: { mobile?: boolean }) {
+  const location = useRouterState({ select: (s) => s.location });
+  const view = (location.search as Record<string, unknown>)["view"] ?? "home";
+  return <nav aria-label="Main navigation" className={mobile ? "mobile-nav" : "side-nav"}>
+    {navigation.map(({ view: target, label, icon: Icon }) => {
+      const active = (location.pathname === "/" && view === target) ||
+        (target === "library" && ["/decks/", "/study/", "/quiz/", "/practice/"].some((prefix) => location.pathname.startsWith(prefix)));
+      return <Link key={target} to="/" search={{ view: target }} aria-current={active ? "page" : undefined}
+        className={`nav-item ${active ? "is-active" : ""}`}>
+        <Icon className="size-5 shrink-0" /><span>{label}</span>
+      </Link>;
+    })}
+  </nav>;
+}
 
 function HeaderTools() {
   const dark = useDark();
-  const s = useStreak();
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      {s && s.streak > 0 && (
-        <span
-          className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-sm font-medium"
-          title={s.studiedToday ? "You studied today" : "Study today to keep your streak"}
-        >
-          <Flame className={`size-4 ${s.studiedToday ? "text-warning" : "text-muted-foreground"}`} />
-          {s.streak} day{s.streak === 1 ? "" : "s"}
-        </span>
-      )}
-      <button
-        type="button"
-        onClick={toggleDark}
-        aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-        className="grid size-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
-      >
-        {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-      </button>
-    </div>
-  );
+  const streak = useStreak();
+  return <div className="flex items-center gap-3">
+    {streak && streak.streak > 0 && <span className="streak-pill" title={streak.studiedToday ? "Studied today" : "Study today to keep your streak"}>
+      <Flame className="size-4" /> {streak.streak} day{streak.streak === 1 ? "" : "s"}
+    </span>}
+    <button type="button" onClick={toggleDark} className="icon-button" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
+      {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </button>
+  </div>;
 }
 
 export function Shell({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border/70">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary font-serif text-lg text-primary-foreground">
-              B
-            </span>
-            <span className="font-serif text-xl font-semibold tracking-tight">BrainFigure</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <span className="hidden text-sm text-muted-foreground md:block">Study a little, every day.</span>
-            <HeaderTools />
-          </div>
-        </div>
+  return <div className="workspace">
+    <aside className="workspace-sidebar">
+      <Link to="/" search={{ view: "home" }} className="brand-link">
+        <span className="brand-mark"><BrandMark className="size-8" /></span>
+        <span>BrainFigure</span>
+      </Link>
+      <p className="sidebar-label">Study workspace</p>
+      <Navigation />
+      <Link to="/new" className="sidebar-create"><Plus className="size-5" /> Create a deck</Link>
+      <div className="sidebar-art" aria-hidden="true">
+        <ChevronPattern className="absolute inset-0" />
+        <span className="sidebar-art-mark"><BrandMark className="size-8" /></span>
+      </div>
+    </aside>
+    <div className="workspace-main">
+      <header className="workspace-header">
+        <Link to="/" search={{ view: "home" }} className="brand-link mobile-brand">
+          <span className="brand-mark"><BrandMark className="size-7" /></span><span>BrainFigure</span>
+        </Link>
+        <span className="header-caption">Personal study workspace</span>
+        <HeaderTools />
       </header>
-      <main className={`mx-auto px-5 py-8 sm:py-12 ${narrow ? "max-w-2xl" : "max-w-5xl"}`}>{children}</main>
+      <main className={`workspace-content ${narrow ? "content-narrow" : ""}`}>{children}</main>
     </div>
-  );
+    <Navigation mobile />
+  </div>;
 }
 
 export function Loading() {
-  return <div className="py-24 text-center text-muted-foreground">Opening your study space…</div>;
+  return <div role="status" className="py-24 text-center text-muted-foreground">Opening your study space…</div>;
 }
 
 export function MissingDeck() {
-  return (
-    <div className="py-24 text-center">
-      <p className="font-serif text-2xl">We couldn't find that deck.</p>
-      <Link to="/" className="mt-4 inline-block text-primary underline underline-offset-4">
-        Back to my decks
-      </Link>
-    </div>
-  );
+  return <div className="py-24 text-center">
+    <p className="font-serif text-2xl">We couldn't find that deck.</p>
+    <Link to="/" search={{ view: "library" }} className="mt-4 inline-block text-primary underline underline-offset-4">Back to library</Link>
+  </div>;
 }

@@ -1,0 +1,11 @@
+Front,Back,Topic
+"What does a cache store?","A reusable copy of data or computation results.","Caching"
+"Why can cached data become stale?","The source may change before the cached copy is refreshed.","Caching"
+"What is a cache hit?","A request is served using an entry already in the cache.","Caching"
+"What does a load balancer do?","It distributes incoming traffic across available services.","Networking"
+"What is a timeout?","A limit on how long an operation may wait.","Networking"
+"Why use retries with backoff?","Increasing the delay between attempts reduces repeated load during failures.","Reliability"
+"What is an idempotent operation?","Repeating it has the same intended effect as performing it once.","Reliability"
+"What does a database transaction group?","A set of operations treated as a single unit.","Storage"
+"What is an index used for?","It can speed up data retrieval at the cost of additional storage and writes.","Storage"
+"What is a health check?","A probe used to assess whether a service is functioning.","Reliability"

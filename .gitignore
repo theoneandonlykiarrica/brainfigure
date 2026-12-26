@@ -35,3 +35,7 @@ dist-ssr
 *.md
 !README.md
 
+
+# Portfolio documentation
+!docs/
+!docs/*.md

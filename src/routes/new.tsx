@@ -65,6 +65,7 @@ function NewDeck() {
   const fileRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLInputElement>(null);
   const decks = useDecks();
+  const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [course, setCourse] = useState("");
   const [notes, setNotes] = useState("");
@@ -127,6 +128,7 @@ function NewDeck() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!ready) return;
+    if (step < 2) { setStep(step + 1); return; }
     setBusy(true);
     try {
       const existing = allFronts(decks ?? []);
@@ -164,12 +166,17 @@ function NewDeck() {
 
   return (
     <Shell narrow>
-      <p className="text-sm font-medium text-primary">Step 1 of 3</p>
-      <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight">Create a deck</h1>
+      <div className="mb-5 grid grid-cols-3 gap-2" aria-label="Deck creation progress">
+        {["Materials", "Configure", "Review"].map((label, i) => <div key={label} aria-current={i === step ? "step" : undefined}>
+          <div className={`h-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
+          <p className={`mt-2 text-xs font-semibold ${i === step ? "text-primary" : "text-muted-foreground"}`}>{i + 1}. {label}</p>
+        </div>)}
+      </div>
+      <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight">{["Add materials", "Configure cards", "Review your deck"][step]}</h1>
       <p className="mt-1 text-muted-foreground">Bring your own notes. We'll only use what's in them.</p>
 
       <form onSubmit={submit} className="mt-8 space-y-8">
-        <div className="grid gap-4 sm:grid-cols-2">
+        {step === 0 && <><div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="name">Deck name</Label>
             <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cell biology — week 3" />
@@ -223,7 +230,8 @@ function NewDeck() {
           )}
         </section>
 
-        <section className="space-y-3">
+        </>}
+        {step === 1 && <><section className="space-y-3">
           <Label>How many cards?</Label>
           <div className="grid grid-cols-4 gap-3">
             {([10, 25, 50, 100] as const).map((n) => (
@@ -245,14 +253,24 @@ function NewDeck() {
           </div>
         </section>
 
-        <Button type="submit" size="lg" className="w-full" disabled={!ready || busy}>
-          {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
-          {busy ? "Reading your materials…" : "Generate flashcards"}
-        </Button>
+        </>}
+        {step === 2 && <section className="stat-panel space-y-3">
+          <h2 className="font-serif text-xl font-bold">{name}</h2>
+          <p className="text-sm text-muted-foreground">{course} · {count} cards · {STYLES.find((s) => s.value === style)?.label}</p>
+          <p className="text-sm">{files.length} files · {text.length.toLocaleString()} characters of text</p>
+          <p className="text-sm text-muted-foreground">Your materials will be sent to the configured study model to generate cards.</p>
+        </section>}
+        <div className="flex gap-3">
+          {step > 0 && <Button type="button" variant="outline" size="lg" disabled={busy} onClick={() => setStep(step - 1)}>Back</Button>}
+          <Button type="submit" size="lg" className="flex-1" disabled={!ready || busy}>
+            {busy ? <Loader2 className="animate-spin" /> : step === 2 ? <Sparkles /> : null}
+            {busy ? "Generating cards…" : step === 2 ? "Generate flashcards" : "Continue"}
+          </Button>
+        </div>
         {busy && <p className="text-center text-sm text-muted-foreground">This can take a minute or two for long papers. Good time to stretch.</p>}
       </form>
 
-      <section className="mt-10 rounded-2xl border border-border bg-card p-5">
+      {step === 0 && <section className="mt-10 rounded-2xl border border-border bg-card p-5">
         <h2 className="font-serif text-lg">Already have cards in a spreadsheet?</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Import a .csv or .xlsx with columns Front, Back and optionally Topic and Example. Fill in the deck and course name above first. Cards already in your other decks are skipped.
@@ -261,7 +279,7 @@ function NewDeck() {
         <Button type="button" variant="outline" className="mt-4" onClick={() => sheetRef.current?.click()}>
           <Sheet /> Import spreadsheet
         </Button>
-      </section>
+      </section>}
     </Shell>
   );
 }

@@ -29,3 +29,10 @@ describe("safe sync merge", () => {
     expect(local).toHaveLength(1);
   });
 });
+
+import { isUsableGeneratedCard } from "../lib/generated-card";
+
+it("rejects placeholder cards returned by small models", () => {
+  expect(isUsableGeneratedCard({ front: "Existing cards to avoid repeating", back: "None" })).toBe(false);
+  expect(isUsableGeneratedCard({ front: "What is a cache?", back: "A reusable copy of data." })).toBe(true);
+});

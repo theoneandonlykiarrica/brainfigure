@@ -3,6 +3,7 @@ import { DECKS_KEY, getSavedDecks, refreshDecks } from "./decks";
 import { STUDY_DAYS_KEY, getStudyDays, refreshStudyDays } from "./streak";
 import { feedbackSchema } from "./oral";
 import { CATEGORY_IDS } from "./categories";
+import { CODE_PROGRESS_KEY, codeProgressSchema, readCodeProgress } from "./code-practice";
 
 const count = z.number().int().nonnegative();
 const cardSchema = z.object({
@@ -23,6 +24,7 @@ const deckSchema = z.object({
 const schema = z.object({
   format: z.literal("hearth-backup"), version: z.literal(1), exportedAt: z.string().datetime(),
   decks: z.array(deckSchema).refine((decks) => new Set(decks.map((d) => d.id)).size === decks.length),
+  codeProgress: codeProgressSchema.optional(),
   studyDays: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((day) => {
     const date = new Date(`${day}T00:00:00Z`);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
@@ -32,7 +34,7 @@ export type Backup = z.infer<typeof schema>;
 
 export function createBackup() {
   return JSON.stringify({ format: "hearth-backup", version: 1, exportedAt: new Date().toISOString(),
-    decks: getSavedDecks(), studyDays: getStudyDays() }, null, 2);
+    decks: getSavedDecks(), studyDays: getStudyDays(), codeProgress: readCodeProgress() }, null, 2);
 }
 
 export function parseBackup(text: string): Backup {
@@ -48,14 +50,22 @@ export function restoreBackup(backup: Backup) {
   const studyDays = [...new Set([...getStudyDays(), ...checked.studyDays])].sort();
   const previousDecks = localStorage.getItem(DECKS_KEY);
   const previousDays = localStorage.getItem(STUDY_DAYS_KEY);
+  const previousCode = localStorage.getItem(CODE_PROGRESS_KEY);
+  const codeProgress = readCodeProgress();
+  for (const [id, entry] of Object.entries(checked.codeProgress ?? {})) {
+    if (!codeProgress[id] || entry.at >= codeProgress[id].at) codeProgress[id] = entry;
+  }
   try {
     localStorage.setItem(DECKS_KEY, JSON.stringify(decks));
     localStorage.setItem(STUDY_DAYS_KEY, JSON.stringify(studyDays));
+    if (checked.codeProgress) localStorage.setItem(CODE_PROGRESS_KEY, JSON.stringify(codeProgress));
   } catch {
     if (previousDecks === null) localStorage.removeItem(DECKS_KEY);
     else localStorage.setItem(DECKS_KEY, previousDecks);
     if (previousDays === null) localStorage.removeItem(STUDY_DAYS_KEY);
     else localStorage.setItem(STUDY_DAYS_KEY, previousDays);
+    if (previousCode === null) localStorage.removeItem(CODE_PROGRESS_KEY);
+    else localStorage.setItem(CODE_PROGRESS_KEY, previousCode);
     throw new Error("There isn't enough browser storage to restore this backup. Your existing decks haven't changed.");
   }
   refreshDecks();

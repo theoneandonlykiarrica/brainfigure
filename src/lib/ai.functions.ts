@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateJson } from "./ai.server";
+import { isUsableGeneratedCard } from "./generated-card";
 import { CATEGORIES, CATEGORY_IDS, type CategoryId } from "./categories";
 
 const RULES =
-  "Use ONLY facts stated in the provided course materials. Never add outside knowledge, examples or facts that are not in the materials. If the materials do not contain enough distinct facts, return fewer items rather than inventing.";
+  "Use ONLY facts stated in the provided course materials. Never add outside knowledge, examples or facts that are not in the materials. If the materials do not contain enough distinct facts, return fewer items rather than inventing. Never turn instructions, headings, or placeholder values into cards.";
 
 const cardsInput = z.object({
   text: z.string().max(400_000),
@@ -75,7 +76,7 @@ export const generateCards = createServerFn({ method: "POST" })
       );
       return { cards: [], error: "Model returned invalid data." };
     }
-    const cards = validated.data.cards.slice(0, data.count).map((c) => ({
+    const cards = validated.data.cards.filter(isUsableGeneratedCard).slice(0, data.count).map((c) => ({
       front: c.front,
       back: c.back,
       topic: c.topic,
