@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Shell, Loading, MissingDeck } from "@/components/Shell";
+import { ChevronPattern } from "@/components/Brand";
 import { useDeck, useDecks, updateDeck, deleteDeck, newCard, masteryPercent, isMastered, allFronts, withoutDuplicates, type Card } from "@/lib/decks";
 import { CardExtras } from "@/components/CardExtras";
 import { shrinkImage } from "@/lib/extract";
@@ -164,25 +165,24 @@ function Review() {
 
   return (
     <Shell>
-      <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> My decks
+      <Link to="/" search={{ view: "library" }} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> Deck library
       </Link>
-      <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-primary">{deck.course}</p>
-          <h1 className="break-words font-serif text-3xl font-bold">{deck.name}</h1>
-          <p className="mt-1 text-muted-foreground">{deck.cards.length} cards · {masteryPercent(deck)}% mastered</p>
+      <section className="deck-detail-header mt-4">
+        <ChevronPattern className="deck-detail-pattern" />
+        <div className="relative min-w-0">
+          <p className="eyebrow text-[#f0c2c8]">{deck.course || "Study deck"}</p>
+          <h1 className="mt-2 break-words font-serif text-3xl font-bold sm:text-4xl">{deck.name}</h1>
+          <p className="mt-2 text-sm text-[#f3dcd5]">{deck.cards.length} cards · {masteryPercent(deck)}% mastered</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {deck.cards.length > 0 && <Button asChild size="lg"><Link to="/practice/$deckId" params={{ deckId: deck.id }}><Mic />Spoken practice</Link></Button>}
-          <Button asChild size="lg" variant="outline" disabled={deck.cards.length === 0}>
-            <Link to="/study/$deckId" params={{ deckId: deck.id }}><Brain /> Study</Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" disabled={deck.cards.length === 0}>
-            <Link to="/quiz/$deckId" params={{ deckId: deck.id }}><ListChecks /> Quiz me</Link>
-          </Button>
+        <div className="relative mt-5 flex flex-wrap gap-2">
+          {deck.cards.length > 0 && <>
+            <Button asChild size="lg" className="hero-action"><Link to="/study/$deckId" params={{ deckId: deck.id }}><Brain /> Study cards</Link></Button>
+            <Button asChild size="lg" variant="outline" className="detail-action"><Link to="/practice/$deckId" params={{ deckId: deck.id }}><Mic /> Spoken practice</Link></Button>
+            <Button asChild size="lg" variant="outline" className="detail-action"><Link to="/quiz/$deckId" params={{ deckId: deck.id }}><ListChecks /> Quiz</Link></Button>
+          </>}
         </div>
-      </div>
+      </section>
 
       <Tabs defaultValue="cards" className="mt-8">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
@@ -227,19 +227,20 @@ function Review() {
         </section>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-        {([{ id: "all" as const, label: "All cards" }, ...CATEGORIES, { id: "uncategorized" as const, label: "Uncategorized" }]).map((cat) => {
-          const list = cat.id === "all" ? deck.cards : cardsInCategory(deck.cards, cat.id);
-          if (cat.id === "uncategorized" && list.length === 0) return null;
-          const pct = list.length ? Math.round((list.filter(isMastered).length / list.length) * 100) : 0;
-          return (
-            <button key={cat.id} type="button" aria-pressed={filter === cat.id} onClick={() => setFilter(cat.id)}
-              className={`rounded-lg border px-3 py-1.5 text-left text-sm transition ${filter === cat.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}>
-              <span className="block font-medium">{cat.label}</span>
-              <span className="block text-xs opacity-80">{list.length} cards · {pct}%</span>
-            </button>
-          );
-        })}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <label htmlFor="category-filter" className="text-sm font-medium text-muted-foreground">Category</label>
+        <select id="category-filter" value={filter}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === "all" || value === "uncategorized" || isCategory(value)) setFilter(value);
+          }}
+          className="h-9 rounded-lg border border-input bg-card px-3 text-sm">
+          {([{ id: "all" as const, label: "All cards" }, ...CATEGORIES, { id: "uncategorized" as const, label: "Uncategorized" }]).map((cat) => {
+            const list = cat.id === "all" ? deck.cards : cardsInCategory(deck.cards, cat.id);
+            if (cat.id === "uncategorized" && !list.length) return null;
+            return <option key={cat.id} value={cat.id}>{cat.label} ({list.length})</option>;
+          })}
+        </select>
       </div>
       {filter !== "all" && cardsInCategory(deck.cards, filter).length > 0 && (
         <Button asChild size="sm" variant="outline" className="mt-3">
@@ -262,7 +263,7 @@ function Review() {
           </li>
         )}
         {[...(filter === "all" ? deck.cards : cardsInCategory(deck.cards, filter))].filter((card) => `${card.front} ${card.back} ${card.topic}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => topics.indexOf(a.topic) - topics.indexOf(b.topic)).map((c) => (
-          <li key={c.id} className="rounded-lg border border-border bg-card p-4 shadow-soft">
+          <li key={c.id} className="rounded-lg border border-border bg-card p-4">
             {editing === c.id ? (
               <CardEditor
                 initial={c}

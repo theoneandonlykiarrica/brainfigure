@@ -117,21 +117,24 @@ function Quiz() {
         <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}/{qs.length}</span>
       </div>
       <h1 className="mt-8 font-serif text-2xl font-semibold sm:text-3xl">{q.question}</h1>
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 space-y-3" role="group" aria-label="Answer choices">
         {q.options.map((o, k) => {
           const show = picked !== null;
           const right = k === q.answerIndex;
           const cls = !show ? "border-border bg-card hover:border-ring" : right ? "border-primary bg-primary-soft" : k === picked ? "border-destructive bg-destructive/10" : "border-border bg-card opacity-60";
           return (
             <button key={k} type="button" disabled={show} onClick={() => setPicked(k)} className={`w-full rounded-xl border px-4 py-3.5 text-left transition ${cls}`}>
+              <span className="mr-3 inline-grid size-7 place-items-center rounded-lg border border-current/30 text-xs font-semibold">{String.fromCharCode(65 + k)}</span>
               {o}
+              {show && right && <span className="ml-2 text-xs font-semibold text-primary">Correct</span>}
+              {show && k === picked && !right && <span className="ml-2 text-xs font-semibold text-destructive">Your answer</span>}
             </button>
           );
         })}
       </div>
       {picked !== null && (
         <div className="mt-6">
-          <p className="text-sm text-muted-foreground">{q.explanation}</p>
+          <p role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">{q.explanation}</p>
           <Button size="lg" className="mt-4 w-full" onClick={() => { setAnswers([...answers, picked]); setPicked(null); setI(i + 1); }}>
             {i + 1 === qs.length ? "See my score" : "Next question"}
           </Button>

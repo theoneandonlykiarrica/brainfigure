@@ -106,7 +106,16 @@ export function OralPractice({ card, deck, onFeedback, onNext }: { card: Card; d
 
   return (
     <div className="space-y-6">
-      <section className="border-b border-border pb-6 pt-3">
+      <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+        <div className="mb-5 grid grid-cols-3 gap-2" aria-label="Teach-back progress">
+          {["Explain", "Clarify", "Reflect"].map((label, index) => {
+            const active = completed ? 2 : initialFeedback ? 1 : 0;
+            return <div key={label} aria-current={index === active ? "step" : undefined}>
+              <div className={`h-1 rounded-full ${index <= active ? "bg-primary" : "bg-muted"}`} />
+              <p className={`mt-2 text-xs font-semibold ${index === active ? "text-primary" : "text-muted-foreground"}`}>{label}</p>
+            </div>;
+          })}
+        </div>
         <p className="text-xs font-semibold uppercase text-primary">{card.topic}</p>
         <h1 className="mt-3 break-words font-serif text-3xl font-bold leading-snug sm:text-4xl">{card.front}</h1>
         <p className="mt-4 text-xs font-semibold uppercase text-primary">Teach-back · {completed ? "Reflection" : initialFeedback ? "Clarification" : "Without notes"}</p>

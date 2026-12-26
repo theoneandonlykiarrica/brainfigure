@@ -7,6 +7,7 @@ import { Shell, Loading, MissingDeck } from "@/components/Shell";
 import { useDeck, updateDeck, masteryPercent, type Card } from "@/lib/decks";
 import { recordStudyDay } from "@/lib/streak";
 import { CardExtras } from "@/components/CardExtras";
+import { ChevronPattern } from "@/components/Brand";
 import { cardsInCategory, isCategory } from "@/lib/categories";
 import { startSession, rate, applyToCard, type Session } from "@/lib/study";
 
@@ -77,7 +78,9 @@ function Study() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      if (e.target instanceof HTMLElement && (e.target.matches("input, textarea, select, [contenteditable]") ||
+        (e.target.closest("button, a") && !e.target.closest("[data-study-card]")))) return;
       if (e.key === " ") { e.preventDefault(); setFlipped((f) => !f); }
       else if (e.key === "1") mark("learning");
       else if (e.key === "2") mark("got");
@@ -127,14 +130,16 @@ function Study() {
           </div>
           <Button
             type="button"
+            data-study-card
             variant="ghost"
             onClick={() => setFlipped((f) => !f)}
-            aria-label={flipped ? "Show front" : "Flip card"}
+            aria-label={`${flipped ? "Answer" : "Question"}: ${flipped ? card.back : card.front}. ${flipped ? "Show front" : "Flip card"}`}
+            aria-pressed={flipped}
             className={`flip-scene mt-6 block w-full overflow-visible whitespace-normal p-0 text-left hover:bg-transparent hover:text-foreground ${focus ? "h-[55dvh] min-h-72" : card.example || card.image ? "h-[28rem] sm:h-[32rem]" : "h-80 sm:h-96"}`}
           >
             <div className={`flip-inner relative h-full w-full ${flipped ? "flipped" : ""}`}>
-              <Face label={card.topic} text={card.front} hint="Tap or press space to flip" />
-              <Face back label="Answer" text={card.back} hint="How did you do?" card={card} />
+              <Face label={card.topic} text={card.front} hint="Tap or press space to flip" hidden={flipped} />
+              <Face back label="Answer" text={card.back} hint="How did you do?" card={card} hidden={!flipped} />
             </div>
           </Button>
           {card.tip && <div className="mt-4"><Button variant="ghost" size="sm" aria-expanded={showTip} onClick={() => setShowTip((value) => !value)}><Lightbulb />{showTip ? "Hide hint" : "Need a hint?"}</Button>{showTip && <p className="mt-2 text-sm text-muted-foreground">{card.tip}</p>}</div>}
@@ -157,17 +162,18 @@ function Study() {
   );
 }
 
-function Face({ text, label, hint, back, card }: { text: string; label: string; hint: string; back?: boolean; card?: Card }) {
+function Face({ text, label, hint, back, card, hidden }: { text: string; label: string; hint: string; back?: boolean; card?: Card; hidden: boolean }) {
   return (
-    <div className={`flip-face absolute inset-0 flex flex-col rounded-lg border p-6 shadow-lift sm:p-10 ${back ? "flip-back border-primary/30 bg-primary-soft" : "border-border bg-card"}`}>
-      <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-auto py-2">
+    <div aria-hidden={hidden} className={`flip-face absolute inset-0 flex flex-col overflow-hidden rounded-2xl border p-6 sm:p-10 ${back ? "flip-back study-card-back" : "study-card-front"}`}>
+      {back && <div className="study-card-pattern"><ChevronPattern /></div>}
+      <span className="relative text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
+      <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-auto py-2">
         <div className="my-auto w-full">
           <p className={`break-words text-center font-serif ${back ? "text-xl sm:text-2xl" : "text-2xl font-bold sm:text-3xl"}`}>{text}</p>
           {card && <CardExtras card={card} compact />}
         </div>
       </div>
-      <span className="text-center text-xs text-muted-foreground">{hint}</span>
+      <span className="relative text-center text-xs text-muted-foreground">{hint}</span>
     </div>
   );
 }
