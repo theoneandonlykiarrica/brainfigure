@@ -39,7 +39,11 @@ See `.env.example`:
 - Whisper: run whisper.cpp server on port 8080.
 
 ## Persistence
-Optional. Create a Supabase project, run `supabase/schema.sql`, set env vars.
+Optional. Enable **Anonymous Sign-Ins** in Supabase Auth, run `supabase/schema.sql`, and set the public project URL and anon key. The app creates a signed anonymous session without a login screen. Never use a service-role key in the browser. Consider enabling CAPTCHA and platform rate limits for public deployments.
+
+The updated policies restrict rows to their authenticated owner. Existing rows created with the old random device ID do not automatically belong to a new anonymous user. Back up local data before upgrading. For existing cloud data, use a trusted administrative migration to map verified owners to their new auth user IDs. Do not restore the old permissive policies. Clearing browser storage can lose access to the anonymous session, so keep JSON backups.
+
+Sync merges remote-only decks and preserves local versions on ID conflicts. Sync failures are reported in the app. The model request budget is per server process; use deployment-level rate limits and access controls for publicly hosted services.
 
 ## Scripts
 - `npm run dev` — dev server (LAN-exposed)

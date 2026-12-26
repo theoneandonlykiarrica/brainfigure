@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { reportSyncError } from "./sync";
 import { recordStudyDayToSupabase } from "./supabase/studyDays";
 
 export const STUDY_DAYS_KEY = "studydeck.studydays.v1";
@@ -31,7 +32,7 @@ export function recordStudyDay() {
   if (days.includes(k)) return;
   cache = [...days, k].slice(-400);
   try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* ignore */ }
-  void recordStudyDayToSupabase(k);
+  void recordStudyDayToSupabase(k).catch(reportSyncError);
   listeners.forEach((l) => l());
 }
 export function getStudyDays() { return read(); }

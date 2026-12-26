@@ -1,5 +1,6 @@
 // Deck store: localStorage cache with Supabase write-through sync.
 import { useSyncExternalStore } from "react";
+import { reportSyncError } from "./sync";
 import { upsertDeckToSupabase, deleteDeckFromSupabase } from "./supabase/decks";
 import type { OralAttempt } from "./oral";
 import type { CategoryId } from "./categories";
@@ -89,19 +90,19 @@ export function saveDeck(deck: Deck) {
   const decks = read();
   const exists = decks.some((d) => d.id === deck.id);
   write(exists ? decks.map((d) => (d.id === deck.id ? deck : d)) : [deck, ...decks]);
-  void upsertDeckToSupabase(deck);
+  void upsertDeckToSupabase(deck).catch(reportSyncError);
 }
 
 export function updateDeck(id: string, fn: (d: Deck) => Deck) {
   const updated = read().map((d) => (d.id === id ? fn(d) : d));
   write(updated);
   const deck = updated.find((d) => d.id === id);
-  if (deck) void upsertDeckToSupabase(deck);
+  if (deck) void upsertDeckToSupabase(deck).catch(reportSyncError);
 }
 
 export function deleteDeck(id: string) {
   write(read().filter((d) => d.id !== id));
-  void deleteDeckFromSupabase(id);
+  void deleteDeckFromSupabase(id).catch(reportSyncError);
 }
 
 export function isMastered(c: Card) {

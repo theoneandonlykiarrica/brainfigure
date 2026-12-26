@@ -1,3 +1,6 @@
+import { mergeDecks, reportSyncError } from "@/lib/sync";
+import { getSavedDecks, DECKS_KEY } from "@/lib/decks";
+import { getStudyDays, STUDY_DAYS_KEY } from "@/lib/streak";
 import { themeScript } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -132,17 +135,16 @@ function RootComponent() {
   useEffect(() => {
     (async () => {
       const remote = await loadDecksFromSupabase();
-      if (remote && remote.length) {
-        // replace cache with remote
-        localStorage.setItem("studydeck.decks.v1", JSON.stringify(remote));
+      if (remote?.length) {
+        localStorage.setItem(DECKS_KEY, JSON.stringify(mergeDecks(getSavedDecks(), remote)));
         refreshDecks();
       }
       const days = await loadStudyDaysFromSupabase();
-      if (days && days.length) {
-        localStorage.setItem("studydeck.studydays.v1", JSON.stringify(days));
+      if (days?.length) {
+        localStorage.setItem(STUDY_DAYS_KEY, JSON.stringify([...new Set([...getStudyDays(), ...days])].sort()));
         refreshStudyDays();
       }
-    })();
+    })().catch(reportSyncError);
   }, []);
 
   return (
