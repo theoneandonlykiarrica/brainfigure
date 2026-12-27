@@ -20,6 +20,7 @@ import { useStreak } from "@/lib/streak";
 import { CodePractice } from "@/components/CodePractice";
 import { BackupTools } from "@/components/BackupTools";
 import { DEMO_DECKS } from "@/lib/demo";
+import { SyncKeyPanel } from "@/components/SyncKeyPanel";
 
 type View = "home" | "library" | "code" | "progress" | "settings";
 export const Route = createFileRoute("/")({
@@ -317,6 +318,7 @@ function Index() {
             </p>
             <BackupTools ready />
           </section>
+          <SyncKeyPanel />
           <section className="stat-panel mt-4">
             <h2 className="font-serif text-xl font-bold">Appearance</h2>
             <p className="mt-2 text-sm text-muted-foreground">

@@ -49,7 +49,9 @@ See `.env.example`:
 
 Optional. Enable **Anonymous Sign-Ins** in Supabase Auth, run `supabase/schema.sql`, and set the public project URL and anon key. The app creates a signed anonymous session without a login screen. Never use a service-role key in the browser. Consider enabling CAPTCHA and platform rate limits for public deployments.
 
-The updated policies restrict rows to their authenticated owner. Existing rows created with the old random device ID do not automatically belong to a new anonymous user. Back up local data before upgrading. For existing cloud data, use a trusted administrative migration to map verified owners to their new auth user IDs. Do not restore the old permissive policies. Clearing browser storage can lose access to the anonymous session, so keep JSON backups.
+**Persistent on phone & Vercel:** by default cards live in this browser only. To make them persist across your phone and a Vercel deploy, open **Settings → Cloud sync** and set a **Sync Passphrase** (e.g. `brain-kiarrica-2026`) on this device, then enter the _same_ passphrase on your phone at the Vercel URL. Both devices hash it to `hk-<sha256>` and share Supabase rows via the `hk-%` RLS policy — no accounts. Without a passphrase, each browser stays private. `localhost` on a phone is its own device, so use the Vercel URL or LAN IP (`http://<your-mac>:5173`) + same Supabase env for phone testing.
+
+The updated policies restrict rows to their authenticated owner plus shared `hk-%` rows. Existing rows created with the old random device ID do not automatically belong to a new anonymous user. Back up local data before upgrading. For existing cloud data, use a trusted administrative migration to map verified owners to their new auth user IDs. Do not restore the old permissive policies. Clearing browser storage can lose access to the anonymous session, so keep JSON backups.
 
 Sync merges remote-only decks and preserves local versions on ID conflicts. Sync failures are reported in the app. The model request budget is per server process; use deployment-level rate limits and access controls for publicly hosted services.
 
