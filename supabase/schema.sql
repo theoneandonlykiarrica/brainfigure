@@ -32,7 +32,21 @@ create policy "owner access decks" on public.decks
   using ((select auth.uid())::text = device_id)
   with check ((select auth.uid())::text = device_id);
 
+-- Shared sync-key devices (hk-<hash>) are cross-device by design; the hash is the secret.
+-- Drop before (re)create to keep file idempotent.
+drop policy if exists "shared sync decks" on public.decks;
+create policy "shared sync decks" on public.decks
+  for all to authenticated
+  using (device_id like 'hk-%')
+  with check (device_id like 'hk-%');
+
 create policy "owner access study_days" on public.study_days
   for all to authenticated
   using ((select auth.uid())::text = device_id)
   with check ((select auth.uid())::text = device_id);
+
+drop policy if exists "shared sync study_days" on public.study_days;
+create policy "shared sync study_days" on public.study_days
+  for all to authenticated
+  using (device_id like 'hk-%')
+  with check (device_id like 'hk-%');
