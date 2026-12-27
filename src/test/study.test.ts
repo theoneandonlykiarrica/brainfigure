@@ -12,7 +12,11 @@ describe("spaced repetition", () => {
     expect(s.queue.indexOf("a")).toBe(RELEARN_GAP);
   });
   it("cards missed repeatedly come back more often", () => {
-    const long = { queue: ["a", "b", "c", "d", "e", "f", "g", "h", "i"], missed: { a: 1 }, seen: 0 };
+    const long = {
+      queue: ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+      missed: { a: 1 },
+      seen: 0,
+    };
     const s = rate(long, "learning");
     expect(s.queue.filter((x) => x === "a").length).toBe(2);
   });

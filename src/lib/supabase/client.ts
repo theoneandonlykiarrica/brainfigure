@@ -19,7 +19,9 @@ export function getSyncUserId(): Promise<string> {
       const { data, error } = await client.auth.signInAnonymously();
       if (error || !data.user) throw error ?? new Error("Could not start sync.");
       return data.user.id;
-    })().finally(() => { pending = null; });
+    })().finally(() => {
+      pending = null;
+    });
   }
   return pending;
 }

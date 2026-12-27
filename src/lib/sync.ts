@@ -8,8 +8,9 @@ export function mergeDecks(local: Deck[], remote: Deck[]): Deck[] {
 
 export function reportSyncError() {
   if (typeof window === "undefined") return;
-  void import("sonner").then(({ toast }) => toast.error(
-    "Cloud sync failed. Your local data is still available.",
-    { id: "cloud-sync-error" },
-  ));
+  void import("sonner").then(({ toast }) =>
+    toast.error("Cloud sync failed. Your local data is still available.", {
+      id: "cloud-sync-error",
+    }),
+  );
 }

@@ -9,7 +9,8 @@ describe("request budget", () => {
     const acquire = createRequestBudget(2, 1000, 1, () => time);
     const first = acquire()!;
     expect(acquire()).toBeNull();
-    first(); first();
+    first();
+    first();
     const second = acquire()!;
     second();
     expect(acquire()).toBeNull();
@@ -20,7 +21,12 @@ describe("request budget", () => {
 
 describe("safe sync merge", () => {
   const deck = (id: string, name: string): Deck => ({
-    id, name, course: "", createdAt: 0, cards: [], materials: "",
+    id,
+    name,
+    course: "",
+    createdAt: 0,
+    cards: [],
+    materials: "",
   });
   it("keeps local changes and adds remote-only decks", () => {
     const local = [deck("a", "edited")];
@@ -33,6 +39,10 @@ describe("safe sync merge", () => {
 import { isUsableGeneratedCard } from "../lib/generated-card";
 
 it("rejects placeholder cards returned by small models", () => {
-  expect(isUsableGeneratedCard({ front: "Existing cards to avoid repeating", back: "None" })).toBe(false);
-  expect(isUsableGeneratedCard({ front: "What is a cache?", back: "A reusable copy of data." })).toBe(true);
+  expect(isUsableGeneratedCard({ front: "Existing cards to avoid repeating", back: "None" })).toBe(
+    false,
+  );
+  expect(
+    isUsableGeneratedCard({ front: "What is a cache?", back: "A reusable copy of data." }),
+  ).toBe(true);
 });

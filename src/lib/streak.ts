@@ -15,7 +15,10 @@ export function computeStreak(days: string[], today: Date): number {
   const d = new Date(today);
   if (!set.has(dayKey(d))) d.setDate(d.getDate() - 1);
   let n = 0;
-  while (set.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  while (set.has(dayKey(d))) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
   return n;
 }
 
@@ -23,7 +26,11 @@ let cache: string[] | null = null;
 const listeners = new Set<() => void>();
 function read(): string[] {
   if (cache) return cache;
-  try { cache = JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { cache = []; }
+  try {
+    cache = JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[];
+  } catch {
+    cache = [];
+  }
   return cache;
 }
 export function recordStudyDay() {
@@ -31,19 +38,31 @@ export function recordStudyDay() {
   const days = read();
   if (days.includes(k)) return;
   cache = [...days, k].slice(-400);
-  try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cache));
+  } catch {
+    /* ignore */
+  }
   void recordStudyDayToSupabase(k).catch(reportSyncError);
   listeners.forEach((l) => l());
 }
-export function getStudyDays() { return read(); }
+export function getStudyDays() {
+  return read();
+}
 export function refreshStudyDays() {
   cache = null;
   listeners.forEach((l) => l());
 }
-function subscribe(l: () => void) { listeners.add(l); return () => listeners.delete(l); }
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
 
 export function useStreak(): { streak: number; studiedToday: boolean } | null {
   const days = useSyncExternalStore(subscribe, read, () => null);
   if (!days) return null;
-  return { streak: computeStreak(days, new Date()), studiedToday: days.includes(dayKey(new Date())) };
+  return {
+    streak: computeStreak(days, new Date()),
+    studiedToday: days.includes(dayKey(new Date())),
+  };
 }

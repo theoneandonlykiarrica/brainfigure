@@ -1,7 +1,12 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { CodePractice } from "../components/CodePractice";
-import { CODE_EXERCISES, CODE_PROGRESS_KEY, rateCodeExercise, readCodeProgress } from "../lib/code-practice";
+import {
+  CODE_EXERCISES,
+  CODE_PROGRESS_KEY,
+  rateCodeExercise,
+  readCodeProgress,
+} from "../lib/code-practice";
 import { createBackup, parseBackup, restoreBackup } from "../lib/backup";
 
 beforeEach(() => localStorage.clear());
@@ -10,14 +15,21 @@ describe("code practice", () => {
   it("has unique exercises with reference explanations in every language", () => {
     expect(new Set(CODE_EXERCISES.map((exercise) => exercise.id)).size).toBe(CODE_EXERCISES.length);
     for (const language of ["JavaScript", "TypeScript", "Python"]) {
-      expect(CODE_EXERCISES.some((exercise) => exercise.language === language && exercise.keyPoints.length && exercise.code)).toBe(true);
+      expect(
+        CODE_EXERCISES.some(
+          (exercise) =>
+            exercise.language === language && exercise.keyPoints.length && exercise.code,
+        ),
+      ).toBe(true);
     }
   });
   it("requires an explanation before revealing and saves a self-rating", () => {
     render(<CodePractice />);
     const reveal = screen.getByRole("button", { name: /Reveal reference/ });
     expect(reveal).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("What does this code do?"), { target: { value: "It doubles each number." } });
+    fireEvent.change(screen.getByLabelText("What does this code do?"), {
+      target: { value: "It doubles each number." },
+    });
     fireEvent.click(reveal);
     expect(screen.getByText("Reference explanation")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
@@ -33,7 +45,10 @@ describe("code practice", () => {
     const old = rateCodeExercise({}, "js-map", "learning", 10);
     localStorage.setItem(CODE_PROGRESS_KEY, JSON.stringify(old));
     const backup = parseBackup(createBackup());
-    localStorage.setItem(CODE_PROGRESS_KEY, JSON.stringify(rateCodeExercise(old, "js-map", "got", 20)));
+    localStorage.setItem(
+      CODE_PROGRESS_KEY,
+      JSON.stringify(rateCodeExercise(old, "js-map", "got", 20)),
+    );
     restoreBackup(backup);
     expect(readCodeProgress()["js-map"]).toEqual({ attempts: 2, rating: "got", at: 20 });
   });

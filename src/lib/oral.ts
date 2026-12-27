@@ -5,7 +5,12 @@ export const oralInput = z.object({
   expectedAnswer: z.string().trim().min(1).max(30_000),
   materials: z.string().max(400_000),
   answer: z.string().trim().min(1, "Add your answer first.").max(20_000),
-  clarification: z.object({ question: z.string().trim().min(1).max(10_000), answer: z.string().trim().min(1).max(20_000) }).optional(),
+  clarification: z
+    .object({
+      question: z.string().trim().min(1).max(10_000),
+      answer: z.string().trim().min(1).max(20_000),
+    })
+    .optional(),
 });
 export const assessmentSchema = z.object({
   outcome: z.enum(["complete", "incomplete", "incorrect", "mixed", "insufficient"]),
@@ -18,7 +23,9 @@ export const feedbackSchema = z.object({
   knowledgeScore: z.number().int().min(0).max(100).nullable().optional(),
   explanationScore: z.number().int().min(0).max(100).nullable().optional(),
   explanationFeedback: z.string().optional(),
-  gapResolution: z.enum(["articulation", "knowledge_gap", "both", "no_gap", "unresolved"]).optional(),
+  gapResolution: z
+    .enum(["articulation", "knowledge_gap", "both", "no_gap", "unresolved"])
+    .optional(),
   gapFeedback: z.string().optional(),
   guideScore: z.number().int().min(0).max(100).nullable(),
   technicalScore: z.number().int().min(0).max(100).nullable(),
@@ -31,35 +38,76 @@ export const feedbackSchema = z.object({
   followUp: z.string(),
   uncertainty: z.string(),
 });
-export const gradingSchema = feedbackSchema.required({ assessment: true, knowledgeScore: true, explanationScore: true, explanationFeedback: true, gapResolution: true, gapFeedback: true });
+export const gradingSchema = feedbackSchema.required({
+  assessment: true,
+  knowledgeScore: true,
+  explanationScore: true,
+  explanationFeedback: true,
+  gapResolution: true,
+  gapFeedback: true,
+});
 export type OralFeedback = z.infer<typeof feedbackSchema>;
-export type OralAttempt = { id: string; cardId: string; at: number; answer: string; feedback: OralFeedback };
+export type OralAttempt = {
+  id: string;
+  cardId: string;
+  at: number;
+  answer: string;
+  feedback: OralFeedback;
+};
 
 export function canRevealExplanation(input: { clarification?: { answer: string } | undefined }) {
   return Boolean(input.clarification?.answer.trim());
 }
 
-export function oralScore(feedback: Pick<OralFeedback, "guideScore" | "technicalScore" | "knowledgeScore" | "explanationScore">) {
+export function oralScore(
+  feedback: Pick<
+    OralFeedback,
+    "guideScore" | "technicalScore" | "knowledgeScore" | "explanationScore"
+  >,
+) {
   if (feedback.knowledgeScore !== undefined) return feedback.knowledgeScore;
   if (feedback.guideScore === null) return null;
-  return feedback.technicalScore === null ? feedback.guideScore : Math.round((feedback.guideScore + feedback.technicalScore) / 2);
+  return feedback.technicalScore === null
+    ? feedback.guideScore
+    : Math.round((feedback.guideScore + feedback.technicalScore) / 2);
 }
 
 /** An invented reference must never be presented as a quote from the student's guide. */
-export function checkedFeedback(value: unknown, input: Pick<z.infer<typeof oralInput>, "materials" | "expectedAnswer">): OralFeedback {
+export function checkedFeedback(
+  value: unknown,
+  input: Pick<z.infer<typeof oralInput>, "materials" | "expectedAnswer">,
+): OralFeedback {
   const feedback = feedbackSchema.parse(value);
   const assessment = feedback.assessment;
   if (assessment?.outcome === "insufficient") {
-    if (feedback.guideScore !== null || feedback.technicalScore !== null || (feedback.knowledgeScore !== undefined && feedback.knowledgeScore !== null) || (feedback.explanationScore !== undefined && feedback.explanationScore !== null) || !feedback.uncertainty.trim() || assessment.conceptAccuracy !== "unclear") {
+    if (
+      feedback.guideScore !== null ||
+      feedback.technicalScore !== null ||
+      (feedback.knowledgeScore !== undefined && feedback.knowledgeScore !== null) ||
+      (feedback.explanationScore !== undefined && feedback.explanationScore !== null) ||
+      !feedback.uncertainty.trim() ||
+      assessment.conceptAccuracy !== "unclear"
+    ) {
       throw new Error("Insufficient evidence must not produce a grade.");
     }
   } else if (feedback.guideScore === null || !feedback.guideEvidence.length) {
     throw new Error("A grade needs supporting guide evidence.");
   }
-  if (assessment?.outcome === "incomplete" && (assessment.conceptAccuracy !== "correct" || assessment.coverage !== "partial" || feedback.corrections.length > 0)) {
+  if (
+    assessment?.outcome === "incomplete" &&
+    (assessment.conceptAccuracy !== "correct" ||
+      assessment.coverage !== "partial" ||
+      feedback.corrections.length > 0)
+  ) {
     throw new Error("Missing details are not factual errors.");
   }
-  if (assessment?.outcome === "complete" && (assessment.conceptAccuracy !== "correct" || assessment.coverage !== "complete" || feedback.missing.length > 0 || feedback.corrections.length > 0)) {
+  if (
+    assessment?.outcome === "complete" &&
+    (assessment.conceptAccuracy !== "correct" ||
+      assessment.coverage !== "complete" ||
+      feedback.missing.length > 0 ||
+      feedback.corrections.length > 0)
+  ) {
     throw new Error("Complete answers must be correct and cover the required concepts.");
   }
   const source = `${input.materials}\n${input.expectedAnswer}`;

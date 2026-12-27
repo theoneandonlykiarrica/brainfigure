@@ -53,7 +53,11 @@ function write(decks: Deck[]) {
   } catch {
     // storage full (usually many images): keep in memory and warn
     cache = decks;
-    import("sonner").then(({ toast }) => toast.error("Your browser's storage is full, so this change may not survive a refresh. Try removing some card images."));
+    import("sonner").then(({ toast }) =>
+      toast.error(
+        "Your browser's storage is full, so this change may not survive a refresh. Try removing some card images.",
+      ),
+    );
   }
   listeners.forEach((l) => l());
 }
@@ -63,7 +67,9 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
-export function getSavedDecks() { return read(); }
+export function getSavedDecks() {
+  return read();
+}
 
 /** Refresh subscribers only after a backup transaction has persisted successfully. */
 export function refreshDecks() {
@@ -114,16 +120,27 @@ export function masteryPercent(deck: Deck) {
   return Math.round((deck.cards.filter(isMastered).length / deck.cards.length) * 100);
 }
 
-export function newCard(front: string, back: string, topic: string, extra: Partial<Pick<Card, "example" | "exampleKind" | "image" | "tip" | "category">> = {}): Card {
+export function newCard(
+  front: string,
+  back: string,
+  topic: string,
+  extra: Partial<Pick<Card, "example" | "exampleKind" | "image" | "tip" | "category">> = {},
+): Card {
   return { id: uid(), front, back, topic, streak: 0, reviews: 0, ...extra };
 }
 
 export function normalizeFront(s: string) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 /** Drop cards whose front already exists (in any deck, or earlier in the list). */
-export function withoutDuplicates<T extends { front: string }>(cards: T[], existingFronts: string[]): T[] {
+export function withoutDuplicates<T extends { front: string }>(
+  cards: T[],
+  existingFronts: string[],
+): T[] {
   const seen = new Set(existingFronts.map(normalizeFront));
   return cards.filter((c) => {
     const k = normalizeFront(c.front);
