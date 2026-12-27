@@ -19,7 +19,10 @@ describe("study streak", () => {
 
 describe("duplicate cards across decks", () => {
   it("skips cards already in other decks, ignoring case and punctuation", () => {
-    const out = withoutDuplicates([{ front: "What is mitosis?" }, { front: "Meiosis" }], ["what is MITOSIS"]);
+    const out = withoutDuplicates(
+      [{ front: "What is mitosis?" }, { front: "Meiosis" }],
+      ["what is MITOSIS"],
+    );
     expect(out.map((c) => c.front)).toEqual(["Meiosis"]);
   });
   it("skips repeats within the new batch", () => {
@@ -30,9 +33,15 @@ describe("duplicate cards across decks", () => {
 describe("spreadsheet import", () => {
   it("reads header columns in any order", () => {
     const cards = rowsToCards(parseCsv('Topic,Term,Definition\nCells,"Cell, wall",Rigid layer\n'));
-    expect(cards).toEqual([{ front: "Cell, wall", back: "Rigid layer", topic: "Cells", example: undefined }]);
+    expect(cards).toEqual([
+      { front: "Cell, wall", back: "Rigid layer", topic: "Cells", example: undefined },
+    ]);
   });
   it("treats headerless sheets as front, back", () => {
-    expect(rowsToCards([["ATP", "Energy molecule"]])[0]).toMatchObject({ front: "ATP", back: "Energy molecule", topic: "Imported" });
+    expect(rowsToCards([["ATP", "Energy molecule"]])[0]).toMatchObject({
+      front: "ATP",
+      back: "Energy molecule",
+      topic: "Imported",
+    });
   });
 });

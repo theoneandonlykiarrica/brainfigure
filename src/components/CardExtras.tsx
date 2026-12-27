@@ -1,7 +1,13 @@
 import type { Card } from "@/lib/decks";
 
 /** Example (code or text) and diagram shown with a card's answer. */
-export function CardExtras({ card, compact }: { card: Pick<Card, "example" | "exampleKind" | "image" | "front">; compact?: boolean }) {
+export function CardExtras({
+  card,
+  compact,
+}: {
+  card: Pick<Card, "example" | "exampleKind" | "image" | "front">;
+  compact?: boolean;
+}) {
   if (!card.example && !card.image) return null;
   return (
     <div className="mt-3 w-full space-y-3 text-left">

@@ -22,12 +22,12 @@ To finish end-to-end verification, run the SQL test against a disposable Supabas
 
 The following tasks were completed in a local browser using synthetic data.
 
-| Task | Observation |
-| --- | --- |
-| Find code practice | The workspace navigation opened the exercise list. |
-| Explain a snippet | The reveal action stayed disabled until an answer was entered. |
-| Compare and rate | The reference appeared and a rating advanced to the next snippet. |
-| Create a deck | Materials, configuration and review led to a successful live AI generation. |
+| Task                   | Observation                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| Find code practice     | The workspace navigation opened the exercise list.                                      |
+| Explain a snippet      | The reveal action stayed disabled until an answer was entered.                          |
+| Compare and rate       | The reference appeared and a rating advanced to the next snippet.                       |
+| Create a deck          | Materials, configuration and review led to a successful live AI generation.             |
 | Review generated cards | One placeholder appeared with the small model. A filter and regression test were added. |
 
 These are task walkthroughs performed by the development agent. No human participants were recruited, so there are no measured user success rates or timing results. For a participant study, use the tasks above plus library search and flashcard review. Record consent, task completion, errors, time on task and feedback.

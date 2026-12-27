@@ -2,10 +2,22 @@ import type { Card } from "./decks";
 
 export const CATEGORIES = [
   { id: "terminology", label: "Terminology", hint: "Terms, definitions and core concepts" },
-  { id: "algorithms", label: "Algorithms", hint: "Step-by-step procedures, data structures and complexity" },
-  { id: "architecture", label: "Systems architecture", hint: "Components, data flow, pipelines and scale" },
+  {
+    id: "algorithms",
+    label: "Algorithms",
+    hint: "Step-by-step procedures, data structures and complexity",
+  },
+  {
+    id: "architecture",
+    label: "Systems architecture",
+    hint: "Components, data flow, pipelines and scale",
+  },
   { id: "practical", label: "Practical & code", hint: "Syntax, idioms, worked code and debugging" },
-  { id: "tradeoffs", label: "Trade-offs & failure modes", hint: "When not to use it, what breaks and why" },
+  {
+    id: "tradeoffs",
+    label: "Trade-offs & failure modes",
+    hint: "When not to use it, what breaks and why",
+  },
 ] as const;
 
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
@@ -20,7 +32,10 @@ export function categoryLabel(id: CategoryId | undefined) {
 }
 
 /** Cards in a category; "uncategorized" matches older cards without one. */
-export function cardsInCategory<T extends Pick<Card, "category">>(cards: T[], id: CategoryId | "uncategorized" | undefined): T[] {
+export function cardsInCategory<T extends Pick<Card, "category">>(
+  cards: T[],
+  id: CategoryId | "uncategorized" | undefined,
+): T[] {
   if (!id) return cards;
   if (id === "uncategorized") return cards.filter((c) => !c.category);
   return cards.filter((c) => c.category === id);

@@ -3,7 +3,13 @@ import { cardsInCategory, isCategory, CATEGORY_IDS } from "@/lib/categories";
 
 describe("study categories", () => {
   it("has the five agreed categories", () => {
-    expect(CATEGORY_IDS).toEqual(["terminology", "algorithms", "architecture", "practical", "tradeoffs"]);
+    expect(CATEGORY_IDS).toEqual([
+      "terminology",
+      "algorithms",
+      "architecture",
+      "practical",
+      "tradeoffs",
+    ]);
   });
   it("filters cards by category, with older cards as uncategorized", () => {
     const cards = [{ category: "algorithms" as const }, {}, { category: "terminology" as const }];
